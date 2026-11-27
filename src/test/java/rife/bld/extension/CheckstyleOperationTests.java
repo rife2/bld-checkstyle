@@ -330,6 +330,7 @@ class CheckstyleOperationTests {
 
         @Test
         @EnabledOnOs(OS.LINUX)
+        @SuppressWarnings("PMD.ControlFlowInTest")
         void checkAllParameters() throws IOException {
             var args = Files.readAllLines(Paths.get("src", "test", "resources", "checkstyle-args.txt"));
 
