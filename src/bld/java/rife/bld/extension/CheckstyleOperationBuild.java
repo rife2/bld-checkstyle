@@ -36,7 +36,7 @@ public class CheckstyleOperationBuild extends Project {
         pkg = "rife.bld.extension";
         name = "Checkstyle";
         archiveBaseName = "bld-checkstyle";
-        version = version(1, 3, 1, "SNAPSHOT");
+        version = version(1, 3, 1);
 
         javaRelease = 17;
 

@@ -53,7 +53,7 @@ method:
 new CheckstyleOperation()
         .fromProject(this)
         .configurationFile("config/sun_checks.xml")
-        .version("14.4.0")
+        .version("14.5.0")
         .execute();
 ```
 
