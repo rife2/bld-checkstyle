@@ -32,16 +32,20 @@ import rife.bld.Project;
 import rife.bld.dependencies.Repository;
 import rife.bld.dependencies.Version;
 import rife.bld.dependencies.VersionNumber;
+import rife.bld.dependencies.exceptions.ArtifactNotFoundException;
 import rife.bld.extension.checkstyle.OutputFormat;
 import rife.bld.operations.exceptions.ExitStatusException;
 import rife.bld.testing.BlankSource;
+import rife.bld.testing.CouldFail;
 import rife.bld.testing.LoggingExtension;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 
@@ -182,6 +186,14 @@ class CheckstyleOperationTests {
     @DisplayName("Execute Tests")
     class ExecuteTests {
 
+        private static final byte[] AUDIT_PREFIX = "Starting audit...".getBytes(StandardCharsets.UTF_8);
+
+        boolean ensureStartsWithAudit(File file) throws IOException {
+            try (var in = Files.newInputStream(file.toPath())) {
+                return Arrays.equals(in.readNBytes(AUDIT_PREFIX.length), AUDIT_PREFIX);
+            }
+        }
+
         @Test
         void execute() throws Exception {
             var tmpFile = File.createTempFile("checkstyle-google", ".txt");
@@ -191,6 +203,7 @@ class CheckstyleOperationTests {
                     .outputPath(tmpFile.toPath());
             assertThatCode(op::execute).doesNotThrowAnyException();
             assertThat(tmpFile).as("tmp file should exist").exists();
+            assertThat(ensureStartsWithAudit(tmpFile)).isTrue();
         }
 
         @Test
@@ -303,9 +316,11 @@ class CheckstyleOperationTests {
                     .outputPath(tmpFile.toPath());
             assertThatCode(op::execute).doesNotThrowAnyException();
             assertThat(tmpFile).as("tmp file should exist").exists();
+            assertThat(ensureStartsWithAudit(tmpFile)).isTrue();
         }
 
         @Test
+        @CouldFail(withExceptions = ArtifactNotFoundException.class)
         void executeWithSandboxRepositoryMirror() throws Exception {
             var tmpFile = File.createTempFile("checkstyle-google-mirror", ".txt");
             tmpFile.deleteOnExit();
@@ -313,8 +328,9 @@ class CheckstyleOperationTests {
                     .configurationFile(Path.of("src/test/resources/google_checks.xml"))
                     .repository(Repository.GOOGLE_MAVEN_CENTRAL)
                     .outputPath(tmpFile.toPath());
-            assertThatCode(op::execute).doesNotThrowAnyException();
+            op.execute();
             assertThat(tmpFile).as("tmp file should exist").exists();
+            assertThat(ensureStartsWithAudit(tmpFile)).isTrue();
         }
     }
 
