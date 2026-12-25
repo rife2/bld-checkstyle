@@ -30,7 +30,7 @@ jobs:
           path: |
             examples/lib
             lib
-          key: ${{ runner.os }}-bld-java${{ matrix.java-version }}-lib
+          key: ${{ runner.os }}-bld-java${{ matrix.java-version }}-lib-${{ hashFiles('lib/bld/bld-wrapper.properties')
 
       - name: Compile and Run Checkstyle [examples]
         working-directory: examples
