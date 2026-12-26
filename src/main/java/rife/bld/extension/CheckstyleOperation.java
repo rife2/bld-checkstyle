@@ -263,7 +263,7 @@ public class CheckstyleOperation extends AbstractProcessOperation<CheckstyleOper
      */
     public CheckstyleOperation exclude(File... paths) {
         ObjectTools.requireNotEmpty(paths, EXCLUDE);
-        exclude_.addAll(List.of(paths));
+        exclude_.addAll(Arrays.asList(paths));
         return this;
     }
 
@@ -319,7 +319,7 @@ public class CheckstyleOperation extends AbstractProcessOperation<CheckstyleOper
      */
     public CheckstyleOperation excludeRegex(String... patterns) {
         TextTools.requireNotBlank(EXCLUDE_REGEX, patterns);
-        excludeRegex_.addAll(List.of(patterns));
+        excludeRegex_.addAll(Arrays.asList(patterns));
         return this;
     }
 
@@ -539,7 +539,7 @@ public class CheckstyleOperation extends AbstractProcessOperation<CheckstyleOper
      */
     public CheckstyleOperation repository(Repository... repositories) {
         ObjectTools.requireNotEmpty(repositories, "repositories");
-        repositories_ = List.of(repositories);
+        repositories_ = Arrays.asList(repositories);
         return this;
     }
 
@@ -569,7 +569,7 @@ public class CheckstyleOperation extends AbstractProcessOperation<CheckstyleOper
     public CheckstyleOperation sourceDir(File... dirs) {
         ObjectTools.requireNotEmpty(dirs, SOURCE_DIR);
         clearInjectedSourceDefaults();
-        sourceDir_.addAll(List.of(dirs));
+        sourceDir_.addAll(Arrays.asList(dirs));
         return this;
     }
 
