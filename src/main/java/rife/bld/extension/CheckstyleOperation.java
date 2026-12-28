@@ -62,9 +62,9 @@ public class CheckstyleOperation extends AbstractProcessOperation<CheckstyleOper
     /**
      * The default Checkstyle version.
      * <p>
-     * Currently: 14.5.0
+     * Currently: 14.6.0
      */
-    public static final Version CHECKSTYLE_VERSION = new VersionNumber(14, 5, 0);
+    public static final Version CHECKSTYLE_VERSION = new VersionNumber(14, 6, 0);
 
     private static final String EXCLUDE = "exclude";
     private static final String EXCLUDE_REGEX = "excludeRegex";

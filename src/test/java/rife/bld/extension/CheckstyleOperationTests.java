@@ -24,6 +24,7 @@ import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EmptySource;
 import org.junit.jupiter.params.provider.NullSource;
@@ -38,13 +39,17 @@ import rife.bld.operations.exceptions.ExitStatusException;
 import rife.bld.testing.BlankSource;
 import rife.bld.testing.CouldFail;
 import rife.bld.testing.LoggingExtension;
+import rife.bld.testing.RetryTest;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
@@ -222,7 +227,8 @@ class CheckstyleOperationTests {
                                     "-b xpath " +
                                     "-c " + new File("config/checkstyle.xml").getAbsolutePath() + " " +
                                     "-d -E " +
-                                    new File("src/test/resources/TestProject", SRC_MAIN_JAVA).getAbsolutePath() + " " +
+                                    new File("src/test/resources/TestProject", SRC_MAIN_JAVA).getAbsolutePath()
+                                    + " " +
                                     new File("src/test/resources/TestProject", SRC_TEST_JAVA).getAbsolutePath());
         }
 
@@ -294,29 +300,41 @@ class CheckstyleOperationTests {
             assertThatCode(op::execute).isInstanceOf(NullPointerException.class);
         }
 
-        @Test
-        void executeSunChecks() throws IOException {
-            var tmpFile = File.createTempFile("checkstyle-sun", ".txt");
-            tmpFile.deleteOnExit();
+        @RetryTest(delay = 5, withExceptions = IOException.class)
+        void executeSunChecks(@TempDir Path tempDir) throws IOException {
+            var tmpFile = tempDir.resolve("checkstyle-sun.txt");
+            var tmpRule = tempDir.resolve("sun_checks.xml");
+
+            fetchRule(
+                    "sun_checks.xml",
+                    tmpRule
+            );
+
             var op = newCheckstyleOperation()
                     .sourceDir(SRC_MAIN_JAVA, SRC_TEST_JAVA)
-                    .configurationFile("src/test/resources/sun_checks.xml")
-                    .outputPath(tmpFile.getAbsolutePath());
+                    .configurationFile(tmpRule)
+                    .outputPath(tmpFile);
             assertThatCode(op::execute).isInstanceOf(ExitStatusException.class);
-            assertThat(tmpFile).as("tmp file should exist").exists();
+            assertThat(ensureStartsWithAudit(tmpFile.toFile())).isTrue();
         }
 
-        @Test
-        void executeWithSandboxRepositories() throws Exception {
-            var tmpFile = File.createTempFile("checkstyle-google-mirror", ".txt");
-            tmpFile.deleteOnExit();
+        @RetryTest(delay = 5, withExceptions = IOException.class)
+        void executeWithSandboxRepositories(@TempDir Path tempDir) throws IOException {
+            var tmpFile = tempDir.resolve("checkstyle-google-mirror.txt");
+            var tmpRule = tempDir.resolve("google_checks.xml");
+
+            fetchRule(
+                    "google_checks.xml",
+                    tmpRule
+            );
+
             var op = newCheckstyleOperation()
-                    .configurationFile(Path.of("src/test/resources/google_checks.xml"))
+                    .configurationFile(tmpRule)
                     .repository(List.of(Repository.GOOGLE_MAVEN_CENTRAL, Repository.MAVEN_CENTRAL))
-                    .outputPath(tmpFile.toPath());
+                    .outputPath(tmpFile);
             assertThatCode(op::execute).doesNotThrowAnyException();
             assertThat(tmpFile).as("tmp file should exist").exists();
-            assertThat(ensureStartsWithAudit(tmpFile)).isTrue();
+            assertThat(ensureStartsWithAudit(tmpFile.toFile())).isTrue();
         }
 
         @Test
@@ -331,6 +349,14 @@ class CheckstyleOperationTests {
             op.execute();
             assertThat(tmpFile).as("tmp file should exist").exists();
             assertThat(ensureStartsWithAudit(tmpFile)).isTrue();
+        }
+
+        void fetchRule(String rule, Path file) throws IOException {
+            try (InputStream in = URI.create(
+                    "https://raw.githubusercontent.com/checkstyle/checkstyle/refs/heads/master/src/main/resources/"
+                            + rule).toURL().openStream()) {
+                Files.copy(in, file, StandardCopyOption.REPLACE_EXISTING);
+            }
         }
     }
 
